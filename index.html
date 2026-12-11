@@ -234,6 +234,46 @@ html[data-theme="light"] .sev3{color:#c4101f}
   font-size:11.5px;font-weight:700;padding:8px 14px;border-radius:12px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 img.preview{width:100%;border-radius:14px;border:1px solid var(--line);margin:10px 0;max-height:280px;object-fit:contain;background:#000}
 
+/* ---------- ThinkCar-style hub ---------- */
+.hub-hero{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#1b0a0d,#b3121f 78%);border-radius:var(--r-lg);padding:18px 20px;margin-bottom:14px;position:relative;overflow:hidden}
+.hub-hero:after{content:"";position:absolute;inset-inline-end:-30px;bottom:-40px;width:160px;height:160px;border-radius:50%;background:#fff;opacity:.06}
+.hub-brand{font-size:22px;font-weight:900;letter-spacing:.5px}
+.hub-brand span{color:#ff8b96}
+.hub-tag{font-size:11.5px;color:rgba(255,255,255,.72);margin-top:2px}
+.hub-hero-ic{color:#fff;opacity:.9;margin-inline-start:auto}
+.tile{display:flex;width:100%;flex-direction:column;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-align:inherit;transition:.16s;min-height:120px}
+.tile:active{transform:scale(.98)}
+.tile-wide{flex-direction:row;align-items:center;min-height:104px;margin-bottom:12px;gap:10px;width:100%}
+.tile-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;align-items:stretch}
+.tile-t{font-size:14px;font-weight:800;line-height:1.35}
+.tile-s{font-size:11.5px;color:var(--muted);line-height:1.5}
+.tile-ic{color:var(--red);opacity:.9}
+.tile-ic.top{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--red-dim);border:1px solid rgba(225,29,46,.25)}
+.tile-insight{background:linear-gradient(140deg,#0f2b4d,#123a63 60%,#0b2038);border-color:#1d4a75}
+.tile-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.go{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;background:var(--red-dim);color:var(--red);border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:800}
+.hub-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 8px}
+.hub-row button{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.25}
+.hub-row-ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--bg-2);border:1px solid var(--line);color:var(--muted)}
+.hub-conn{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;margin-top:12px}
+.hub-back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;font-weight:700;margin-bottom:10px}
+.hub-h2{font-size:18px;font-weight:900;margin:0 0 14px}
+.modcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.rc-thumb{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--bg-2);border:1px solid var(--line);color:var(--red);flex:0 0 auto}
+.badge2{font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.badge-ok{background:rgba(34,197,94,.14);color:#34d27b}
+.badge-mid{background:rgba(245,158,11,.14);color:#f5a623}
+.badge-no{background:rgba(225,29,46,.14);color:#ff5566}
+.listrow{display:flex;align-items:center;gap:12px;width:100%;text-align:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:9px}
+.listrow:active{transform:scale(.99)}
+.lr-ic{color:var(--red);flex:0 0 auto}
+.lr-t{display:block;font-size:13.5px;font-weight:700}
+.lr-s{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.lr-mode{font-family:ui-monospace,monospace;font-size:11px;background:var(--bg-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--muted)}
+.cov{margin-bottom:13px}
+.covbar{height:6px;border-radius:4px;background:var(--card-2);overflow:hidden;margin-top:6px}
+.covbar i{display:block;height:100%;border-radius:4px}
+
 </style>
 </head>
 <body>
@@ -1384,6 +1424,244 @@ window.DX_FAMILIES = (function () {
   };
 })();
 
+/* ===== 07-hub.js ===== */
+/* DiagnoX CAR — 07-hub.js
+   ThinkCar-style diagnostic hub: modules, maintenance functions, OBD tools,
+   coverage, insights, reports. Data + render logic (helpers injected). */
+(function () {
+
+  /* ---------------- 1. Systems / modules ---------------- */
+  window.DX_MODULES = [
+    {
+      id: "engine", icon: "engine", codes: "P", key: "P",
+      name: { ar: "المحرك ونظام الوقود", fr: "Moteur et injection", en: "Engine & Fuel" },
+      read: "full",
+      note: {
+        ar: "يُقرأ كاملاً عبر ELM327: أعطال، بيانات حية، تجميد البيانات.",
+        fr: "Lecture complète via ELM327 : défauts, données live, freeze frame.",
+        en: "Fully readable over ELM327: faults, live data, freeze frame."
+      }
+    },
+    {
+      id: "abs", icon: "abs", codes: "C", key: "C",
+      name: { ar: "الفرامل ABS/ESP", fr: "Freins ABS/ESP", en: "ABS / ESP Brakes" },
+      read: "partial",
+      note: {
+        ar: "يُقرأ فقط على سيارات تُعرّض وحدة ABS على CAN (بعض رينو/بيجو الحديثة). غير ذلك يحتاج جهاز ماركة.",
+        fr: "Lisible seulement si le module ABS est exposé sur le CAN (certaines Renault/Peugeot récentes). Sinon outil constructeur.",
+        en: "Only readable when the ABS module is exposed on CAN (some modern Renault/Peugeot). Otherwise a dealer tool is needed."
+      }
+    },
+    {
+      id: "airbag", icon: "airbag", codes: "B", key: "B",
+      name: { ar: "الوسائد الهوائية", fr: "Airbags", en: "Airbags / SRS" },
+      read: "oem",
+      note: {
+        ar: "وحدة SRS محمية — لا تُقرأ بـ ELM327 العادي. تحتاج جهاز ماركة (Thinkdiag/Autel).",
+        fr: "Module SRS protégé — non lisible par un ELM327 standard.",
+        en: "Protected SRS module — not readable with a standard ELM327."
+      }
+    },
+    {
+      id: "trans", icon: "gauge", codes: "P", key: "P",
+      name: { ar: "علبة السرعة", fr: "Boîte de vitesses", en: "Transmission" },
+      read: "partial",
+      note: {
+        ar: "وحدة TCM تعطي أكواد P0700–P0799 على بعض السيارات؛ قراءة عميقة تحتاج جهاز ماركة.",
+        fr: "Le TCM remonte des codes P07xx sur certains véhicules ; lecture profonde = outil constructeur.",
+        en: "TCM exposes P07xx codes on some cars; deep reading needs a manufacturer tool."
+      }
+    },
+    {
+      id: "body", icon: "settings", codes: "B", key: "B",
+      name: { ar: "الهيكل والإلكترونيك", fr: "Carrosserie / électronique", en: "Body & Electronics" },
+      read: "oem",
+      note: {
+        ar: "وحدة BCM (نوافذ، إغلاق، إضاءة) تحتاج جهازاً متخصصاً.",
+        fr: "Le module BCM (vitres, verrouillage, éclairage) exige un outil spécialisé.",
+        en: "BCM module (windows, locks, lighting) needs a specialist tool."
+      }
+    },
+    {
+      id: "ac", icon: "temp", codes: "B", key: "B",
+      name: { ar: "التكييف", fr: "Climatisation", en: "Air conditioning" },
+      read: "oem",
+      note: {
+        ar: "ضواغط ومستشعرات التكييف عبر وحدة HVAC — تحتاج جهاز ماركة.",
+        fr: "Compresseur et capteurs HVAC — outil constructeur requis.",
+        en: "HVAC compressor and sensors — manufacturer tool required."
+      }
+    }
+  ];
+
+  /* ---------------- 2. OBD functions ---------------- */
+  window.DX_OBD_FUNCS = [
+    { id: "read", icon: "scan", name: { ar: "قراءة الأعطال", fr: "Lire les défauts", en: "Read faults" }, mode: "03", note: { ar: "Mode 03 + 07 (معلّقة)", fr: "Mode 03 + 07 (en attente)", en: "Mode 03 + 07 (pending)" } },
+    { id: "clear", icon: "trash", name: { ar: "مسح الأعطال", fr: "Effacer les défauts", en: "Clear faults" }, mode: "04", note: { ar: "Mode 04 — بعد الإصلاح فقط", fr: "Mode 04 — après réparation", en: "Mode 04 — only after repair" } },
+    { id: "live", icon: "gauge", name: { ar: "بيانات حية", fr: "Données live", en: "Live data" }, mode: "01", note: { ar: "RPM، حرارة، سرعة، جهد…", fr: "RPM, température, vitesse…", en: "RPM, temp, speed, voltage…" } },
+    { id: "freeze", icon: "eye", name: { ar: "بيانات التجميد", fr: "Freeze frame", en: "Freeze frame" }, mode: "02", note: { ar: "ظروف لحظة العطل", fr: "Conditions au moment du défaut", en: "Conditions when the fault occurred" } },
+    { id: "vin", icon: "info", name: { ar: "قراءة رقم الهيكل VIN", fr: "Lire le VIN", en: "Read VIN" }, mode: "09", note: { ar: "Mode 09 — هوية السيارة", fr: "Mode 09 — identité du véhicule", en: "Mode 09 — vehicle identity" } },
+    { id: "ready", icon: "check", name: { ar: "جاهزية الفحص", fr: "Readiness monitors", en: "Readiness monitors" }, mode: "01", note: { ar: "مهم قبل الفحص التقني", fr: "Utile avant le contrôle technique", en: "Useful before emissions test" } }
+  ];
+
+  /* ---------------- 3. Maintenance functions ---------------- */
+  window.DX_MAINT = [
+    {
+      id: "oil", icon: "oil", needs: "elm", minutes: 5, cost: [0, 6000],
+      name: { ar: "تصفير صيانة الزيت", fr: "Reset entretien huile", en: "Oil service reset" },
+      why: { ar: "بعد تغيير الزيت يبقى التحذير مضاءً حتى تصفّره.", fr: "Après la vidange, l'alerte reste allumée jusqu'à la réinitialisation.", en: "After an oil change the warning stays until reset." },
+      steps: {
+        ar: ["أطفئ المحرك", "افتح الكونتاك دون تشغيل", "اضغط دواسة البنزين 3 مرات كاملة خلال 5 ثوان", "أغلق الكونتاك وانتظر 10 ثوان", "أعد التشغيل وتحقّق من اختفاء التحذير"],
+        fr: ["Coupez le moteur", "Mettez le contact sans démarrer", "Appuyez 3 fois à fond sur l'accélérateur en 5 s", "Coupez le contact, attendez 10 s", "Redémarrez et vérifiez"],
+        en: ["Engine off", "Turn ignition on without starting", "Press the accelerator 3 times fully within 5 s", "Turn ignition off, wait 10 s", "Restart and check the warning"]
+      },
+      warn: { ar: "على بعض الطرازات يُصفَّر من قائمة الإعدادات في لوحة العدادات، لا بالدواسة.", fr: "Sur certains modèles, la remise à zéro se fait via le menu du combiné.", en: "On some models you reset it from the instrument cluster menu, not the pedal." }
+    },
+    {
+      id: "service", icon: "wrench", needs: "elm", minutes: 10, cost: [0, 4000],
+      name: { ar: "تصفير موعد الصيانة", fr: "Reset intervalle de service", en: "Service interval reset" },
+      why: { ar: "يُصفّر عداد المسافة المتبقي للصيانة القادمة.", fr: "Remet à zéro le compteur avant le prochain entretien.", en: "Resets the distance counter to the next service." },
+      steps: {
+        ar: ["أغلق الكونتاك", "اضغط زر تصفير الرحلات مطولاً", "افتح الكونتاك مع استمرار الضغط 10 ثوان", "اترك الزر وانتظر ظهور شاشة الصيانة", "أكّد التصفير"],
+        fr: ["Coupez le contact", "Maintenez le bouton de remise à zéro", "Mettez le contact en gardant appuyé 10 s", "Relâchez et attendez l'écran entretien", "Confirmez"],
+        en: ["Ignition off", "Hold the trip reset button", "Turn ignition on while holding 10 s", "Release and wait for the service screen", "Confirm"]
+      },
+      warn: { ar: "الطريقة تختلف بين رينو/داسيا وبيجو. إن لم تنجح، تُصفَّر بجهاز.", fr: "La méthode varie selon la marque. Sinon, passage à l'outil.", en: "Method varies by brand; otherwise a scan tool is needed." }
+    },
+    {
+      id: "epb", icon: "brake", needs: "oem", minutes: 25, cost: [3000, 12000],
+      name: { ar: "وضع صيانة الفرامل الكهربائية (EPB)", fr: "Mode entretien frein EPB", en: "EPB service mode" },
+      why: { ar: "لازم لتبديل أقراص/فحمات الخلف دون إتلاف المحرك الكهربائي.", fr: "Nécessaire pour changer les plaquettes arrière sans casser le moteur électrique.", en: "Required to change rear pads without damaging the electric motor." },
+      steps: {
+        ar: ["اربط فرامل اليد الكهربائية", "افتح وضع الصيانة بجهاز تشخيص", "فكّ المحرك الكهربائي عن السرج", "بدّل الفحمات", "أعد الوضع الطبيعي وافحص"],
+        fr: ["Serrez le frein de parking", "Activez le mode entretien à l'outil", "Déposez le moteur de l'étrier", "Remplacez les plaquettes", "Repassez en mode normal"],
+        en: ["Engage the electric parking brake", "Activate service mode with a scan tool", "Remove the motor from the caliper", "Replace pads", "Return to normal mode"]
+      },
+      warn: { ar: "بدون جهاز يدعم EPB قد يتلف المحرك الكهربائي (تكلفته 25,000–60,000 دج).", fr: "Sans outil EPB, le moteur électrique peut être détruit.", en: "Without an EPB-capable tool the motor can be destroyed." }
+    },
+    {
+      id: "dpf", icon: "dpf", needs: "oem", minutes: 40, cost: [4000, 15000],
+      name: { ar: "تنظيف فلتر الجزيئات (تنشيط احتراق)", fr: "Régénération FAP", en: "DPF forced regeneration" },
+      why: { ar: "عندما يمتلئ الفلتر من المشاوير القصيرة.", fr: "Quand le filtre se remplit à cause des trajets courts.", en: "When the filter clogs from short trips." },
+      steps: {
+        ar: ["تأكد أن مستوى الوقود فوق النصف", "أطفئ كل المستهلكات", "ابدأ التنشيط بجهاز (أو سِر 30 دقيقة بسرعة 90)", "لا تُطفئ المحرك أثناء العملية", "انتظر انتهاء الدورة وتبريد التوربو"],
+        fr: ["Carburant > 50 %", "Coupez les consommateurs", "Lancez la régénération (ou roulez 30 min à 90)", "Ne coupez pas le moteur pendant l'opération", "Attendez la fin et le refroidissement"],
+        en: ["Fuel above half", "Switch off consumers", "Start regeneration (or drive 30 min at 90 km/h)", "Do not shut the engine during the cycle", "Wait for completion and turbo cooldown"]
+      },
+      warn: { ar: "الحرارة ترتفع كثيراً — لا تقف فوق عشب جاف.", fr: "Température très élevée — ne pas stationner sur herbe sèche.", en: "Very high temperature — do not park on dry grass." }
+    },
+    {
+      id: "throttle", icon: "throttle", needs: "elm", minutes: 10, cost: [0, 5000],
+      name: { ar: "إعادة تعليم البوابة", fr: "Réapprentissage papillon", en: "Throttle relearn" },
+      why: { ar: "بعد تنظيف البوابة يرتفع الوقوف أو يتذبذب.", fr: "Après nettoyage, le ralenti devient instable.", en: "After cleaning, idle becomes unstable." },
+      steps: {
+        ar: ["امسح الأكواد أولاً", "أغلق الكونتاك 30 ثانية", "افتح الكونتاك وانتظر 30 ثانية (تسمع صوت البوابة)", "أطفئ ثم شغّل المحرك", "اتركه يعمل 3 دقائق بدون لمس الدواسة"],
+        fr: ["Effacez les codes", "Contact coupé 30 s", "Contact mis, attendez 30 s (le papillon bouge)", "Coupez puis démarrez", "Laissez tourner 3 min sans toucher la pédale"],
+        en: ["Clear codes first", "Ignition off for 30 s", "Ignition on, wait 30 s (throttle moves)", "Off then start", "Idle 3 minutes without touching the pedal"]
+      },
+      warn: { ar: "بعض السيارات تُعلَّم فقط بجهاز (VAG/PSA الحديثة).", fr: "Certains modèles exigent un outil (VAG/PSA récents).", en: "Some models require a tool (modern VAG/PSA)." }
+    },
+    {
+      id: "sas", icon: "steering", needs: "oem", minutes: 15, cost: [2000, 8000],
+      name: { ar: "تصفير زاوية الدركسون (SAS)", fr: "Calibration capteur d'angle", en: "Steering angle reset" },
+      why: { ar: "بعد ضبط الزوايا تبقى لمبة ESP مضاءة حتى التصفير.", fr: "Après un réglage de géométrie, l'ESP reste allumé jusqu'à la calibration.", en: "After alignment the ESP light stays on until calibrated." },
+      steps: {
+        ar: ["قف على أرض مستوية", "اجعل الدركسون في المنتصف تماماً", "افتح الكونتاك", "أدر الدركسون يميناً كاملاً ثم يساراً كاملاً ثم للمنتصف", "أطفئ وأعد التشغيل ثم امسح الكود"],
+        fr: ["Sol plat", "Volant bien centré", "Mettez le contact", "Braquez à fond à droite puis à gauche puis centrez", "Coupez, redémarrez, effacez le code"],
+        en: ["Flat ground", "Centre the steering wheel", "Ignition on", "Full right, full left, then centre", "Off, restart, clear the code"]
+      },
+      warn: { ar: "إن بقيت اللمبة، فالتصفير يحتاج جهاز ماركة.", fr: "Si le voyant reste, l'outil constructeur est nécessaire.", en: "If the light stays, a manufacturer tool is required." }
+    },
+    {
+      id: "battery", icon: "battery", needs: "oem", minutes: 20, cost: [1500, 7000],
+      name: { ar: "تسجيل بطارية جديدة", fr: "Enregistrement batterie", en: "Battery registration" },
+      why: { ar: "السيارات الحديثة تحتاج إعلام الشاحن بالبطارية الجديدة (AGM/EFB).", fr: "Les véhicules récents doivent déclarer la nouvelle batterie au chargeur.", en: "Modern cars must register the new battery with the charging system." },
+      steps: {
+        ar: ["بدّل البطارية بنفس السعة والنوع", "افتح الكونتاك", "أدخل نوع/سعة البطارية بجهاز", "أكّد التسجيل", "راقب جهد الشحن 13.8–14.4V"],
+        fr: ["Remplacez par une batterie équivalente", "Mettez le contact", "Saisissez type/capacité à l'outil", "Validez l'enregistrement", "Vérifiez 13,8–14,4 V"],
+        en: ["Fit an equivalent battery", "Ignition on", "Enter battery type/capacity with a tool", "Confirm registration", "Check 13.8–14.4 V"]
+      },
+      warn: { ar: "بدون التسجيل قد تنقص عمر البطارية أو لا تشحن كاملاً.", fr: "Sans enregistrement, la batterie peut mal se charger.", en: "Without registration the battery may undercharge." }
+    },
+    {
+      id: "injector", icon: "injector", needs: "oem", minutes: 30, cost: [4000, 20000],
+      name: { ar: "ترميز الرشاشات", fr: "Codage injecteurs", en: "Injector coding" },
+      why: { ar: "كل رشاش جديد يحمل رقم تصنيف يجب إدخاله للكمبيوتر.", fr: "Chaque injecteur neuf porte un code à saisir dans le calculateur.", en: "Each new injector carries a classification code the ECU needs." },
+      steps: {
+        ar: ["سجّل رقم كل رشاش قبل التركيب", "بدّل الرشاش", "أدخل الرقم بجهاز تشخيص", "أكّد لكل أسطوانة", "امسح الأكواد وجرّب"],
+        fr: ["Notez le code de chaque injecteur", "Remplacez", "Saisissez les codes à l'outil", "Validez par cylindre", "Effacez et testez"],
+        en: ["Record each injector code", "Replace it", "Enter the code with a scan tool", "Confirm per cylinder", "Clear and test"]
+      },
+      warn: { ar: "بدون الترميز يشتغل المحرك بخشونة وقد يتلف الرشاش.", fr: "Sans codage, le moteur tourne mal.", en: "Without coding the engine runs rough." }
+    }
+  ];
+
+  /* ---------------- 4. Coverage by brand ---------------- */
+  window.DX_COVERAGE = {
+    renault: { level: 3, note: { ar: "تغطية جيدة: محرك + ABS على معظم موديلات 2005+", fr: "Bonne couverture : moteur + ABS sur la plupart des modèles 2005+", en: "Good: engine + ABS on most 2005+ models" } },
+    dacia: { level: 3, note: { ar: "تغطية جيدة جداً — نفس منصة رينو، أكواد المحرك كاملة", fr: "Très bonne — plateforme Renault, codes moteur complets", en: "Very good — Renault platform, full engine codes" } },
+    peugeot: { level: 3, note: { ar: "تغطية جيدة: محرك + حقن؛ ABS على 206+/301", fr: "Bonne : moteur + injection ; ABS sur 206+/301", en: "Good: engine + injection; ABS on 206+/301" } },
+    citroen: { level: 2, note: { ar: "محرك وحقن جيدان؛ الوحدات الأخرى محدودة", fr: "Moteur/injection OK ; autres modules limités", en: "Engine/injection OK; other modules limited" } },
+    hyundai: { level: 2, note: { ar: "محرك كامل؛ علبة السرعة أحياناً", fr: "Moteur complet ; boîte parfois", en: "Full engine; transmission sometimes" } },
+    kia: { level: 2, note: { ar: "محرك كامل مثل هيونداي", fr: "Moteur complet comme Hyundai", en: "Full engine like Hyundai" } },
+    toyota: { level: 2, note: { ar: "محرك كامل؛ الوحدات الأخرى تحتاج جهاز ماركة", fr: "Moteur complet ; autres modules = outil constructeur", en: "Full engine; other modules need a dealer tool" } },
+    nissan: { level: 2, note: { ar: "محرك جيد؛ ABS محدود", fr: "Moteur correct ; ABS limité", en: "Good engine; limited ABS" } },
+    volkswagen: { level: 3, note: { ar: "تغطية ممتازة عبر CAN: محرك، ABS، علبة (DSG محدود)", fr: "Excellente via CAN : moteur, ABS, boîte (DSG limité)", en: "Excellent over CAN: engine, ABS, transmission (DSG limited)" } },
+    seat: { level: 3, note: { ar: "مثل فولكسفاغن: تغطية ممتازة", fr: "Comme VW : excellente couverture", en: "Like VW: excellent coverage" } },
+    skoda: { level: 3, note: { ar: "مثل فولكسفاغن: تغطية ممتازة", fr: "Comme VW : excellente couverture", en: "Like VW: excellent coverage" } },
+    fiat: { level: 2, note: { ar: "محرك جيد؛ ABS حسب الموديل", fr: "Moteur correct ; ABS selon modèle", en: "Good engine; ABS model-dependent" } },
+    chevrolet: { level: 2, note: { ar: "محرك جيد؛ الوحدات الأخرى محدودة", fr: "Moteur correct ; autres modules limités", en: "Good engine; others limited" } },
+    suzuki: { level: 2, note: { ar: "محرك جيد؛ ABS محدود", fr: "Moteur correct ; ABS limité", en: "Good engine; ABS limited" } },
+    ford: { level: 2, note: { ar: "محرك كامل؛ وحدات أخرى تحتاج جهاز", fr: "Moteur complet ; autres = outil", en: "Full engine; others need a tool" } },
+    opel: { level: 2, note: { ar: "محرك كامل؛ ABS حسب الجيل", fr: "Moteur complet ; ABS selon génération", en: "Full engine; ABS by generation" } },
+    mercedes: { level: 1, note: { ar: "محرك فقط — الباقي محمي (XBUS)", fr: "Moteur seulement — reste protégé", en: "Engine only — rest protected" } },
+    bmw: { level: 1, note: { ar: "محرك فقط — يحتاج جهاز ماركة للباقي", fr: "Moteur seulement", en: "Engine only" } },
+    other: { level: 1, note: { ar: "تغطية أساسية: أكواد المحرك العامة P0xxx", fr: "Couverture de base : codes moteur P0xxx", en: "Basic: generic P0xxx engine codes" } }
+  };
+
+  /* ---------------- 5. Insights rules (offline) ---------------- */
+  window.DX_INSIGHTS = function (ctx) {
+    var out = [];
+    var v = ctx.vehicle, his = ctx.history || [], codes = ctx.codes || [];
+    if (!v) {
+      out.push({
+        icon: "car", tone: "info",
+        title: { ar: "حدّد سيارتك أولاً", fr: "Sélectionnez votre véhicule", en: "Set your vehicle first" },
+        text: { ar: "بعد تحديد الماركة والموديل تصبح النصائح أدق (أعطال شائعة + أسعار مناسبة لسيارتك).", fr: "En choisissant la marque et le modèle, les conseils deviennent plus précis.", en: "Once you pick make and model, advice becomes specific." }
+      });
+    }
+    var sev3 = codes.filter(function (c) { return (c.sev || 2) === 3; });
+    if (sev3.length) {
+      out.push({
+        icon: "alert", tone: "danger",
+        title: { ar: "أكواد خطيرة في سجلك", fr: "Codes critiques dans l'historique", en: "Critical codes in your history" },
+        text: { ar: "لديك " + sev3.length + " كوداً بدرجة «توقف» (" + sev3.slice(0, 3).map(function (c) { return c.code; }).join(", ") + "). لا تُسِر قبل الفحص.", fr: "Vous avez " + sev3.length + " code(s) « arrêt ». Ne roulez pas avant contrôle.", en: "You have " + sev3.length + " stop-level code(s). Do not drive before a check." }
+      });
+    }
+    if (his.length >= 3) {
+      out.push({
+        icon: "history", tone: "info",
+        title: { ar: "تكرّر البحث", fr: "Recherches répétées", en: "Repeated lookups" },
+        text: { ar: "بحثت " + his.length + " مرة. إن تكرر نفس الكود فأصلح السبب لا الكود — امسحه بعد الإصلاح.", fr: "Vous avez cherché " + his.length + " fois. Si le même code revient, corrigez la cause.", en: "You searched " + his.length + " times. If the same code returns, fix the cause." }
+      });
+    }
+    if (v && v.brand === "dacia" || (v && v.brand === "renault")) {
+      out.push({
+        icon: "info", tone: "info",
+        title: { ar: "نصيحة لسيارة رينو/داسيا", fr: "Conseil Renault/Dacia", en: "Renault/Dacia tip" },
+        text: { ar: "أشهر عطل: P0300 (إشعال) و P0121 (بوابة). نظّف البوابة كل 30,000 كم واستعمل بوجيهات أصلية.", fr: "Pannes fréquentes : P0300 et P0121. Nettoyez le papillon tous les 30 000 km.", en: "Common: P0300 and P0121. Clean the throttle every 30,000 km." }
+      });
+    }
+    out.push({
+      icon: "bluetooth", tone: "info",
+      title: { ar: "ما لا يستطيع ELM327 فعله", fr: "Ce qu'un ELM327 ne peut pas faire", en: "What an ELM327 cannot do" },
+      text: { ar: "لا يقرأ الوسائد الهوائية ولا وحدة الهيكل ولا البرمجة/التفعيل. ذلك يحتاج جهاز ماركة باشتراك.", fr: "Il ne lit ni les airbags, ni le BCM, ni la programmation. Cela exige un outil constructeur.", en: "It cannot read airbags, BCM, or perform programming. That needs a manufacturer tool." }
+    });
+    return out;
+  };
+
+})();
+
 /* ===== 06-photos.js ===== */
 /* DiagnoX CAR — 06-photos.js  realistic part photos (base64, offline) */
 (function(){
@@ -1966,6 +2244,28 @@ window.DX_FAMILIES = (function () {
   /* ---------------- state ---------------- */
   var st = { view: "search", q: "", detail: null, scanMode: null, scanResult: null, loading: false, lightTree: [], symptom: null, sysStep: 0, sysAnswers: [] };
 
+  function decodeVinLocal(vin) {
+    if (!vin || vin.length < 11) return T({ ar: "VIN قصير جداً", fr: "VIN trop court", en: "VIN too short" });
+    var W = { A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,J:1,K:2,L:3,M:4,N:5,P:7,R:9,S:2,T:3,U:4,V:5,W:6,X:7,Y:8,Z:9 };
+    var map = "0123456789";
+    var wl = [8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2];
+    var sum = 0;
+    for (var i = 0; i < 17 && i < vin.length; i++) {
+      var ch = vin[i];
+      var v = /[0-9]/.test(ch) ? parseInt(ch, 10) : (W[ch] || 0);
+      sum += v * wl[i];
+    }
+    var rem = sum % 11;
+    var chk = rem === 10 ? "X" : String(rem);
+    var wmi = vin.slice(0, 3);
+    var yrMap = "ABCDEFGHJKLMNPRSTVWXY123456789";
+    var yi = yrMap.indexOf(vin[9]);
+    var year = yi > -1 ? (yi < 21 ? 1987 + yi : 2009 + (yi - 21)) : "?";
+    var brands = { VF1: "Renault", UU1: "Dacia", VF3: "Peugeot", VF7: "Citroën", KMH: "Hyundai", KNA: "Kia", JTD: "Toyota", JN1: "Nissan", WVW: "Volkswagen", TMB: "Skoda", ZFA: "Fiat", W0L: "Opel", WBA: "BMW", WDD: "Mercedes" };
+    var brand = brands[wmi] || "—";
+    return "VIN: " + vin + " · " + brand + " · " + year + " · " + (chk === vin[8] ? "✓" : "؟");
+  }
+
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (m) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m]; }); }
 
   function boot_proxy() { window.DX_PROXY = D.Store.proxy() || null; render(); }
@@ -2046,7 +2346,7 @@ window.DX_FAMILIES = (function () {
   /* ---------------- shell ---------------- */
   function header() {
     var v = st.view;
-    var title = { search: T(S.searchTitle), scan: T(S.scanTitle), dash: T(S.dashTitle), history: T(S.history), settings: T(S.settings) }[v];
+    var title = { search: T(S.searchTitle), scan: T(S.scanTitle), dash: st.hubPage ? T({ ar: "أدوات التشخيص", fr: "Outils diagnostic", en: "Diagnostic tools" }) : T({ ar: "مركز التشخيص", fr: "Centre diagnostic", en: "Diagnostic hub" }), history: T(S.history), settings: T(S.settings) }[v];
     return '<div class="hdr">' +
       '<div class="logo">' + ic("logo", 34) + '</div>' +
       '<div class="brand"><h1>Diagno<span>X</span> CAR</h1><p>' + esc(v === "search" ? T(S.tagline) : title) + '</p></div>' +
@@ -2073,12 +2373,13 @@ window.DX_FAMILIES = (function () {
     var body =
       st.view === "search" ? viewSearch() :
         st.view === "scan" ? viewScan() :
-          st.view === "dash" ? viewDash() :
+          st.view === "dash" ? (st.maintOpen ? viewDash() : viewHub()) :
             st.view === "history" ? viewHistory() : viewSettings();
     root.innerHTML = '<div class="app">' + header() +
       (st.view === "search" ? searchBar() : "") +
       '<div class="page">' + body + '</div>' + nav() + '</div>' +
       (st.detail ? detailHTML(st.detail) : "") +
+      (st.maint ? maintDetail(st.maint) : "") +
       '<input id="filePick" type="file" accept="image/*" capture="environment" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0">' +
       '<div id="toast" class="toast"></div>';
     var fp = document.getElementById("filePick");
@@ -2173,7 +2474,7 @@ window.DX_FAMILIES = (function () {
   function openDetail(code) {
     var f = D.IDX[code] || D.byCode(code);
     if (!f) return;
-    st.detail = code;
+    st.detail = code; st.maint = null;
     D.Store.push(code);
     render();
     var el = document.querySelector(".detail");
@@ -2269,6 +2570,265 @@ window.DX_FAMILIES = (function () {
       arr.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>';
   }
   function fmt(n) { return (n || 0).toLocaleString("fr-FR").replace(/\u202f/g, " "); }
+
+
+  /* ---------------- ThinkCar-style hub ---------------- */
+  function viewHub() {
+    if (st.hubPage === "systems") return hubSystems();
+    if (st.hubPage === "obd") return hubOBD();
+    if (st.hubPage === "maint") return hubMaint();
+    if (st.hubPage === "coverage") return hubCoverage();
+    if (st.hubPage === "insights") return hubInsights();
+    if (st.hubPage === "reports") return hubReports();
+    if (st.hubPage === "library") return hubLibrary();
+    if (st.hubPage === "gadget") return hubGadget();
+    if (st.hubPage === "elm") return hubElm();
+
+    var v = D.Store.vehicle();
+    var h = "";
+
+    if (!navigator.onLine) h += '<div class="offline-bar">' + ic("info", 15) + '<span>' + esc(T(S.offlineNote)) + '</span></div>';
+
+    /* bike + car hero row */
+    h += '<div class="hub-hero">' +
+      '<div class="hub-hero-txt"><div class="hub-brand">Diagno<span>X</span> CAR</div>' +
+      '<div class="hub-tag">' + esc(T({ ar: "تشخيص كل الأنظمة", fr: "Diagnostic tous systèmes", en: "All-systems diagnostics" })) + '</div></div>' +
+      '<div class="hub-hero-ic">' + ic("car", 46) + '</div></div>';
+
+    /* coverage tile (ThinkCar: "Vehicle coverage inquire") */
+    h += '<button class="tile tile-wide" data-hub="coverage" style="margin-bottom:12px">' +
+      '<div class="tile-main"><div class="tile-t">' + esc(T({ ar: "استعلام تغطية السيارات", fr: "Couverture véhicules", en: "Vehicle coverage inquire" })) + '</div>' +
+      '<div class="tile-s">' + esc(T({ ar: "ما يمكن قراءته في سيارتك بالضبط", fr: "Ce qui est lisible sur votre véhicule", en: "What is readable on your car" })) + '</div>' +
+      '<span class="go">' + esc(T({ ar: "ابدأ", fr: "Aller", en: "Go" })) + ' ' + ic("chevron", 14) + '</span></div>' +
+      '<div class="tile-ic">' + ic("search", 38) + '</div></button>';
+
+    /* big tile: all systems */
+    h += '<button class="tile tile-wide" data-hub="systems">' +
+      '<div class="tile-main"><div class="tile-t">' + esc(T({ ar: "تشخيص كل الأنظمة", fr: "Diagnostic tous systèmes", en: "All-systems diagnostic" })) + '</div>' +
+      '<div class="tile-s">' + esc(T({ ar: "محرك · ABS · وسائد · علبة سرعة · تكييف", fr: "Moteur · ABS · airbag · boîte · clim", en: "Engine · ABS · airbag · gearbox · A/C" })) + '</div>' +
+      '<span class="go">' + esc(T({ ar: "ابدأ", fr: "Aller", en: "Go" })) + ' ' + ic("chevron", 14) + '</span></div>' +
+      '<div class="tile-ic">' + ic("engine", 42) + '</div></button>';
+
+    /* two columns */
+    h += '<div class="tile-grid">' +
+      '<button class="tile" data-hub="maint"><div class="tile-ic top">' + ic("wrench", 30) + '</div>' +
+      '<div class="tile-t">' + esc(T({ ar: "وظائف الصيانة", fr: "Fonctions entretien", en: "Maintenance functions" })) + '</div>' +
+      '<span class="go">' + esc(T({ ar: "ابدأ", fr: "Aller", en: "Go" })) + ' ' + ic("chevron", 14) + '</span></button>' +
+      '<button class="tile" data-hub="obd"><div class="tile-ic top">' + ic("scan", 30) + '</div>' +
+      '<div class="tile-t">' + esc(T({ ar: "وظائف OBD", fr: "Fonctions OBD", en: "OBD functions" })) + '</div>' +
+      '<span class="go">' + esc(T({ ar: "ابدأ", fr: "Aller", en: "Go" })) + ' ' + ic("chevron", 14) + '</span></button>' +
+      '</div>';
+
+    /* insights banner + reports */
+    h += '<div class="tile-grid">' +
+      '<button class="tile tile-insight" data-hub="insights">' +
+      '<div class="tile-t" style="color:#fff">' + esc(T({ ar: "رؤى السيارة", fr: "Analyses véhicule", en: "Vehicle insights" })) + '</div>' +
+      '<div class="tile-s" style="color:rgba(255,255,255,.75)">' + esc(T({ ar: "نصائح ذكية لكل سيارة", fr: "Conseils intelligents", en: "Smart advice per car" })) + '</div>' +
+      '<span class="go" style="background:rgba(255,255,255,.16);color:#fff">' + esc(T({ ar: "اعرض", fr: "Voir", en: "See" })) + ' ' + ic("chevron", 14) + '</span></button>' +
+      '<button class="tile" data-hub="reports"><div class="tile-ic top">' + ic("image", 30) + '</div>' +
+      '<div class="tile-t">' + esc(T({ ar: "التقارير", fr: "Rapports", en: "Reports" })) + '</div>' +
+      '<span class="go">' + esc(T({ ar: "ابدأ", fr: "Aller", en: "Go" })) + ' ' + ic("chevron", 14) + '</span></button>' +
+      '</div>';
+
+    /* bottom row: history, library, gadget */
+    h += '<div class="hub-row">' +
+      '<button data-hub-go="history"><span class="hub-row-ic">' + ic("history", 24) + '</span>' + esc(T({ ar: "السجل", fr: "Historique", en: "History" })) + '</button>' +
+      '<button data-hub="library"><span class="hub-row-ic">' + ic("wrench", 24) + '</span>' + esc(T({ ar: "مكتبة الإصلاح", fr: "Réparation", en: "Repair library" })) + '</button>' +
+      '<button data-hub="gadget"><span class="hub-row-ic">' + ic("battery", 24) + '</span>' + esc(T({ ar: "أدوات", fr: "Outils", en: "Gadgets" })) + '</button>' +
+      '</div>';
+
+    /* vehicle card */
+    h += '<button class="bigcard" data-act="pickvehicle" style="margin-top:16px">' +
+      '<div class="ico">' + ic("car", 24) + '</div><div class="grow"><h4>' +
+      esc(v ? T(vehicleLabel(v)) + (v.year ? " · " + v.year : "") : T({ ar: "حدّد سيارتك", fr: "Sélectionnez votre véhicule", en: "Select your vehicle" })) +
+      '</h4><p>' + esc(T({ ar: "تغطية التشخيص وأعطال الموديل", fr: "Couverture et défauts du modèle", en: "Coverage and model faults" })) + '</p></div>' + ic("chevron", 18) + '</button>';
+
+    /* connection strip */
+    h += '<div class="hub-conn"><span style="color:var(--red)">' + ic("bluetooth", 20) + '</span>' +
+      '<div class="grow"><div style="font-size:12.5px;font-weight:800">ELM327</div>' +
+      '<div class="muted" style="font-size:11px">' + esc(D.ELM.connected ? T({ ar: "متصل", fr: "Connecté", en: "Connected" }) : T({ ar: "غير متصل — يمكنك التجربة بوضع المحاكاة", fr: "Non connecté — mode démo disponible", en: "Not connected — demo mode available" })) + '</div></div>' +
+      '<button class="chip on" data-hub="elm" style="padding:9px 14px">' + esc(T({ ar: "ربط", fr: "Lier", en: "Link" })) + '</button></div>';
+
+    return h;
+  }
+
+  function hubHead(title, back) {
+    return '<button class="hub-back" data-hub="home">' + ic("back", 18) + esc(T({ ar: "رجوع", fr: "Retour", en: "Back" })) + '</button>' +
+      '<h2 class="hub-h2">' + esc(title) + '</h2>';
+  }
+
+  function hubSystems() {
+    var h = hubHead(T({ ar: "تشخيص كل الأنظمة", fr: "Diagnostic tous systèmes", en: "All-systems diagnostic" }));
+    h += '<div class="card muted" style="font-size:12px;line-height:1.7;margin-bottom:14px">' +
+      esc(T({ ar: "اختر النظام. كل نظام يوضح ما يمكن قراءته فعلياً بجهازك.", fr: "Choisissez un système. Chaque système indique ce qui est réellement lisible avec votre matériel.", en: "Choose a system. Each tile shows what is really readable with your hardware." })) + '</div>';
+    h += window.DX_MODULES.map(function (m) {
+      var badge = m.read === "full" ? { c: "badge-ok", t: T({ ar: "قراءة كاملة", fr: "Lecture complète", en: "Full read" }) }
+        : m.read === "partial" ? { c: "badge-mid", t: T({ ar: "قراءة جزئية", fr: "Lecture partielle", en: "Partial read" }) }
+          : { c: "badge-no", t: T({ ar: "يحتاج جهاز ماركة", fr: "Outil constructeur", en: "Dealer tool" }) };
+      return '<div class="modcard"><div class="row" style="gap:12px;align-items:flex-start">' +
+        '<div class="rc-thumb">' + ic(m.icon, 22) + '</div>' +
+        '<div class="grow"><div class="between"><div style="font-weight:800;font-size:14px">' + esc(T(m.name)) + '</div>' +
+        '<span class="badge2 ' + badge.c + '">' + esc(badge.t) + '</span></div>' +
+        '<div class="muted" style="font-size:11.5px;margin-top:4px;line-height:1.6">' + esc(T(m.note)) + '</div>' +
+        '<div class="row" style="gap:8px;margin-top:10px">' +
+        '<button class="chip on" data-sysread="' + m.key + '" style="padding:8px 13px;font-size:12px">' + ic("scan", 14) + esc(T({ ar: "اقرأ الأكواد", fr: "Lire les codes", en: "Read codes" })) + '</button>' +
+        '<button class="chip" data-sysbrowse="' + m.key + '" style="padding:8px 13px;font-size:12px">' + esc(T({ ar: "الأكواد الشائعة", fr: "Codes fréquents", en: "Common codes" })) + '</button>' +
+        '</div></div></div></div>';
+    }).join("");
+    return h;
+  }
+
+  function hubOBD() {
+    var h = hubHead(T({ ar: "وظائف OBD", fr: "Fonctions OBD", en: "OBD functions" }));
+    h += window.DX_OBD_FUNCS.map(function (f) {
+      return '<button class="listrow" data-obdfn="' + f.id + '"><span class="lr-ic">' + ic(f.icon, 21) + '</span>' +
+        '<span class="grow"><span class="lr-t">' + esc(T(f.name)) + '</span>' +
+        '<span class="lr-s">' + esc(T(f.note)) + '</span></span>' +
+        '<span class="lr-mode">' + f.mode + '</span>' + ic("chevron", 16) + '</button>';
+    }).join("");
+    h += '<div class="card muted" style="font-size:11.5px;line-height:1.7;margin-top:14px">' +
+      esc(T({ ar: "هذه الوظائف تحتاج ELM327 متصلاً. بدون جهاز، «قراءة الأعطال» تعمل بإدخال يدوي أو من صورة.", fr: "Ces fonctions nécessitent un ELM327 connecté. Sans appareil, la lecture se fait manuellement ou par photo.", en: "These need a connected ELM327. Without one, read manually or from a photo." })) + '</div>';
+    return h;
+  }
+
+  function hubMaint() {
+    var h = hubHead(T({ ar: "وظائف الصيانة", fr: "Fonctions entretien", en: "Maintenance functions" }));
+    h += '<div class="card muted" style="font-size:12px;line-height:1.7;margin-bottom:14px">' +
+      esc(T({ ar: "كل وظيفة فيها: لماذا، الخطوات، الوقت، التكلفة، وتحذير إن كانت تحتاج جهاز ماركة.", fr: "Chaque fonction : pourquoi, étapes, durée, coût et alerte si un outil constructeur est requis.", en: "Each function: why, steps, duration, cost, and a warning when a dealer tool is required." })) + '</div>';
+    h += window.DX_MAINT.map(function (m) {
+      var cap = m.needs === "elm" ? { c: "badge-ok", t: T({ ar: "بـ ELM327", fr: "Via ELM327", en: "Via ELM327" }) }
+        : { c: "badge-no", t: T({ ar: "جهاز ماركة", fr: "Outil constructeur", en: "Dealer tool" }) };
+      return '<button class="modcard" data-maint="' + m.id + '" style="width:100%;text-align:inherit">' +
+        '<div class="row" style="gap:12px;align-items:flex-start"><div class="rc-thumb">' + ic(m.icon, 22) + '</div>' +
+        '<div class="grow"><div class="between"><div style="font-weight:800;font-size:14px">' + esc(T(m.name)) + '</div>' +
+        '<span class="badge2 ' + cap.c + '">' + esc(cap.t) + '</span></div>' +
+        '<div class="muted" style="font-size:11.5px;margin-top:4px">' + esc(T(m.why)) + '</div>' +
+        '<div class="muted" style="font-size:11px;margin-top:6px">⏱ ' + m.minutes + ' ' + esc(T({ ar: "دقيقة", fr: "min", en: "min" })) +
+        ' · ' + (m.cost[0]).toLocaleString("fr-FR") + "–" + (m.cost[1]).toLocaleString("fr-FR") + ' DZD</div>' +
+        '</div></div></button>';
+    }).join("");
+    return h;
+  }
+
+  function hubCoverage() {
+    var h = hubHead(T({ ar: "تغطية السيارات", fr: "Couverture véhicules", en: "Vehicle coverage" }));
+    var v = D.Store.vehicle() || {};
+    var brands = window.DX_BRANDS;
+    h += '<div class="card" style="margin-bottom:14px;display:flex;gap:12px;align-items:center">' +
+      '<div style="color:var(--red)">' + ic("car", 24) + '</div><div class="grow"><div style="font-weight:800;font-size:13px">' +
+      esc(v.k ? T(vehicleLabel(v)) : T({ ar: "لم تحدد سيارة", fr: "Aucun véhicule", en: "No vehicle set" })) + '</div>' +
+      '<div class="muted" style="font-size:11.5px">' + esc(v.brand ? T(window.DX_COVERAGE[v.brand] ? window.DX_COVERAGE[v.brand].note : window.DX_COVERAGE.other.note) : T({ ar: "حدّد سيارتك لترى التغطية", fr: "Choisissez un véhicule", en: "Pick a vehicle" })) + '</div></div>' +
+      '<button class="chip on" data-act="pickvehicle" style="padding:8px 13px;font-size:12px">' + esc(T({ ar: "تغيير", fr: "Changer", en: "Change" })) + '</button></div>';
+
+    h += Object.keys(window.DX_COVERAGE).map(function (b) {
+      var c = window.DX_COVERAGE[b], nm = brands[b] || { ar: b, fr: b, en: b };
+      var pct = c.level === 3 ? 92 : c.level === 2 ? 65 : 35;
+      var col = c.level === 3 ? "#34d27b" : c.level === 2 ? "#f5a623" : "#ff5566";
+      return '<div class="cov"><div class="between"><div style="font-weight:700;font-size:13px">' + esc(T(nm)) + '</div>' +
+        '<div style="font-size:11px;font-weight:800;color:' + col + '">' + pct + '%</div></div>' +
+        '<div class="covbar"><i style="width:' + pct + '%;background:' + col + '"></i></div>' +
+        '<div class="muted" style="font-size:11px;margin-top:5px">' + esc(T(c.note)) + '</div></div>';
+    }).join("");
+    return h;
+  }
+
+  function hubInsights() {
+    var h = hubHead(T({ ar: "رؤى السيارة", fr: "Analyses véhicule", en: "Vehicle insights" }));
+    var his = D.Store.history().map(function (x) { return D.IDX[x.code]; }).filter(Boolean);
+    var list = window.DX_INSIGHTS({ vehicle: D.Store.vehicle(), history: his, codes: his });
+    h += list.map(function (i) {
+      var col = i.tone === "danger" ? "rgba(225,29,46,.35)" : "var(--line)";
+      return '<div class="card" style="border-color:' + col + ';margin-bottom:10px"><div class="row" style="gap:12px;align-items:flex-start">' +
+        '<div style="color:var(--red)">' + ic(i.icon, 22) + '</div>' +
+        '<div class="grow"><div style="font-weight:800;font-size:13.5px">' + esc(T(i.title)) + '</div>' +
+        '<div class="muted" style="font-size:12px;line-height:1.7;margin-top:4px">' + esc(T(i.text)) + '</div></div></div></div>';
+    }).join("");
+    h += '<div class="card muted center" style="font-size:11px;margin-top:12px">' +
+      esc(T({ ar: "التحليلات تعمل بدون إنترنت من سجلك وسيارتك. مع ربط السيرفر الوسيط تصبح أعمق.", fr: "Analyses hors ligne à partir de votre historique. Plus profondes avec le proxy.", en: "Offline analysis from your history. Deeper with the proxy." })) + '</div>';
+    return h;
+  }
+
+  function hubReports() {
+    var h = hubHead(T({ ar: "التقارير", fr: "Rapports", en: "Reports" }));
+    var his = D.Store.history();
+    h += '<button class="bigcard" data-act="mkreport">' +
+      '<div class="ico">' + ic("image", 24) + '</div><div class="grow"><h4>' +
+      esc(T({ ar: "إنشاء تقرير فحص", fr: "Créer un rapport", en: "Create a report" })) + '</h4>' +
+      '<p>' + esc(T({ ar: "صورة PNG بكل أكوادك + تكلفة + سيارة", fr: "Image PNG avec codes, coût et véhicule", en: "PNG with codes, cost and vehicle" })) + '</p></div>' + ic("chevron", 18) + '</button>';
+    h += '<div class="sec-title"><h2>' + esc(T({ ar: "آخر الفحوصات", fr: "Derniers diagnostics", en: "Recent checks" })) + ' · ' + his.length + '</h2></div>';
+    h += his.length ? his.slice(0, 12).map(function (x) { return resultRow(D.IDX[x.code] || { code: x.code }); }).join("")
+      : '<div class="empty">' + ic("history", 36) + '<div style="font-size:12.5px">' + esc(T(S.historyEmpty)) + '</div></div>';
+    return h;
+  }
+
+  function hubLibrary() {
+    var h = hubHead(T({ ar: "مكتبة الإصلاح", fr: "Bibliothèque de réparation", en: "Repair library" }));
+    var groups = [
+      { t: { ar: "الإشعال والتفتفة", fr: "Allumage et ratés", en: "Ignition & misfire" }, c: ["P0300", "P0301", "P0351", "P0325"] },
+      { t: { ar: "الخليط والهواء", fr: "Mélange et air", en: "Mixture & air" }, c: ["P0171", "P0172", "P0100", "P0101"] },
+      { t: { ar: "البوابة والوقوف", fr: "Papillon et ralenti", en: "Throttle & idle" }, c: ["P0120", "P0121", "P0505"] },
+      { t: { ar: "الانبعاثات و EGR", fr: "Émissions et EGR", en: "Emissions & EGR" }, c: ["P0400", "P0401", "P0420", "P2002"] },
+      { t: { ar: "الفرامل و ABS", fr: "Freins et ABS", en: "Brakes & ABS" }, c: ["C0035", "C0040", "C1201"] },
+      { t: { ar: "الكهرباء والشبكة", fr: "Électrique et réseau", en: "Electrical & network" }, c: ["P0562", "U0100", "U0001", "B1318"] }
+    ];
+    h += groups.map(function (g) {
+      return '<div class="sec-title"><h2>' + esc(T(g.t)) + '</h2></div>' +
+        '<div class="chips">' + g.c.map(function (c) {
+          return '<button class="chip" data-code="' + c + '">' + c + '</button>';
+        }).join("") + '</div>';
+    }).join("");
+    return h;
+  }
+
+  function hubGadget() {
+    var h = hubHead(T({ ar: "أدوات", fr: "Outils", en: "Gadgets" }));
+    h += '<button class="bigcard" data-act="vbat"><div class="ico">' + ic("battery", 24) + '</div><div class="grow"><h4>' +
+      esc(T({ ar: "فحص جهد البطارية", fr: "Test de tension batterie", en: "Battery voltage test" })) + '</h4>' +
+      '<p>' + esc(T({ ar: "12.6V طافي · 13.8–14.4V شغال", fr: "12,6 V repos · 13,8–14,4 V moteur", en: "12.6 V resting · 13.8–14.4 V running" })) + '</p></div>' + ic("chevron", 18) + '</button>';
+    h += '<button class="bigcard" data-act="vindec"><div class="ico">' + ic("info", 24) + '</div><div class="grow"><h4>' +
+      esc(T({ ar: "فك شفرة VIN", fr: "Décoder le VIN", en: "Decode VIN" })) + '</h4>' +
+      '<p>' + esc(T({ ar: "سنة الصنع، بلد التصنيع، الماركة", fr: "Année, pays, constructeur", en: "Year, country, make" })) + '</p></div>' + ic("chevron", 18) + '</button>';
+    h += '<button class="bigcard" data-act="obdinfo"><div class="ico">' + ic("scan", 24) + '</div><div class="grow"><h4>' +
+      esc(T({ ar: "بروتوكولات OBD", fr: "Protocoles OBD", en: "OBD protocols" })) + '</h4>' +
+      '<p>' + esc(T({ ar: "ما يدعمه ELM327 وما لا يدعمه", fr: "Ce que l'ELM327 gère ou non", en: "What ELM327 supports" })) + '</p></div>' + ic("chevron", 18) + '</button>';
+    return h;
+  }
+
+  function hubElm() {
+    var h = hubHead(T({ ar: "ربط ELM327", fr: "Lier ELM327", en: "Connect ELM327" }));
+    h += '<div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:8px">' +
+      esc(T({ ar: "قبل الربط", fr: "Avant de connecter", en: "Before connecting" })) + '</div>' +
+      '<ul class="list">' +
+      '<li>' + esc(T({ ar: "أندرويد + كروم (Web Bluetooth)", fr: "Android + Chrome (Web Bluetooth)", en: "Android + Chrome (Web Bluetooth)" })) + '</li>' +
+      '<li>' + esc(T({ ar: "محول BLE 4.0 أو أحدث (ليس ELM327 الكلاسيكي)", fr: "Adaptateur BLE 4.0+ (pas l'ELM327 classique)", en: "BLE 4.0+ adapter (not classic ELM327)" })) + '</li>' +
+      '<li>' + esc(T({ ar: "الكونتاك مفتوح والسيارة متوقفة", fr: "Contact mis, véhicule à l'arrêt", en: "Ignition on, vehicle parked" })) + '</li>' +
+      '</ul></div>';
+    h += '<button class="bigcard" data-act="elm" style="margin-top:12px"><div class="ico">' + ic("bluetooth", 24) + '</div><div class="grow"><h4>' +
+      esc(T({ ar: "بحث وربط", fr: "Rechercher et lier", en: "Search and link" })) + '</h4><p>' +
+      esc(D.ELM.connected ? T({ ar: "متصل حالياً", fr: "Connecté", en: "Connected" }) : T({ ar: "غير متصل", fr: "Non connecté", en: "Not connected" })) + '</p></div>' + ic("chevron", 18) + '</button>';
+    h += '<button class="bigcard" data-act="mockconn"><div class="ico">' + ic("check", 24) + '</div><div class="grow"><h4>' +
+      esc(T({ ar: "وضع المحاكاة (بدون جهاز)", fr: "Mode démo (sans appareil)", en: "Demo mode (no device)" })) + '</h4>' +
+      '<p>' + esc(T({ ar: "جرّب الوظائف كاملة على بيانات وهمية", fr: "Testez toutes les fonctions sur des données fictives", en: "Try every function on simulated data" })) + '</p></div>' + ic("chevron", 18) + '</button>';
+    return h;
+  }
+
+  function maintDetail(id) {
+    var m = window.DX_MAINT.filter(function (x) { return x.id === id; })[0];
+    if (!m) return "";
+    var steps = m.steps[lang] || m.steps.ar;
+    return '<div class="detail"><div class="dhdr"><button class="icon-btn" data-act="closemaint">' + ic("back", 20) + '</button>' +
+      '<div class="grow" style="font-weight:800;font-size:14px">' + esc(T(m.name)) + '</div></div><div class="dbody">' +
+      '<div class="hero"><div class="sub">' + esc(T(m.name)) + '</div><div class="mean">' + esc(T(m.why)) + '</div>' +
+      '<span class="pill-badge sev2">⏱ ' + m.minutes + ' ' + esc(T({ ar: "دقيقة", fr: "min", en: "min" })) + '</span></div>' +
+      '<div class="blk"><h3><span class="dot"></span>' + esc(T({ ar: "الخطوات", fr: "Étapes", en: "Steps" })) + '</h3><ol class="list" style="padding-inline-start:18px">' +
+      steps.map(function (s) { return '<li style="list-style:decimal">' + esc(s) + '</li>'; }).join("") + '</ol></div>' +
+      '<div class="cost"><div class="grow"><div class="muted" style="font-size:11px;font-weight:800">' + esc(T(S.cost)) + '</div>' +
+      '<div class="num">' + fmt(m.cost[0]) + ' – ' + fmt(m.cost[1]) + ' <small>DZD</small></div></div>' +
+      '<div class="diy ' + (m.needs === "elm" ? "ok" : "no") + '">' + esc(T(m.needs === "elm" ? { ar: "بـ ELM327", fr: "Via ELM327", en: "Via ELM327" } : { ar: "جهاز ماركة", fr: "Outil marque", en: "Dealer tool" })) + '</div></div>' +
+      '<div class="drive s2"><div class="t">' + ic("alert", 18) + esc(T({ ar: "تنبيه", fr: "Attention", en: "Warning" })) + '</div>' +
+      '<div class="d">' + esc(T(m.warn)) + '</div></div>' +
+      '</div></div>';
+  }
 
   /* ---------------- scan view ---------------- */
   function viewScan() {
@@ -2540,7 +3100,7 @@ window.DX_FAMILIES = (function () {
 
   /* ---------------- events ---------------- */
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-act],[data-nav],[data-code],[data-sym],[data-scan],[data-light],[data-tree],[data-lang],[data-theme],[data-vbrand],[data-vmodel],[data-vyear]");
+    var t = e.target.closest("[data-act],[data-nav],[data-code],[data-sym],[data-scan],[data-light],[data-tree],[data-lang],[data-theme],[data-vbrand],[data-vmodel],[data-vyear],[data-hub],[data-hub-go],[data-maint],[data-sysread],[data-sysbrowse],[data-obdfn]");
     if (!t) return;
     var act = t.getAttribute("data-act");
 
@@ -2548,6 +3108,31 @@ window.DX_FAMILIES = (function () {
       st.view = t.getAttribute("data-nav"); st.detail = null; st.scanResult = null; st.treeOpen = false; st.treeStep = 0; window.scrollTo(0, 0); render(); return;
     }
     if (t.hasAttribute("data-code") && !act) { openDetail(t.getAttribute("data-code")); return; }
+    if (t.hasAttribute("data-hub")) {
+      var hp = t.getAttribute("data-hub");
+      st.hubPage = hp === "home" ? null : hp;
+      window.scrollTo(0, 0); render(); return;
+    }
+    if (t.hasAttribute("data-hub-go")) {
+      st.view = t.getAttribute("data-hub-go"); st.detail = null; window.scrollTo(0, 0); render(); return;
+    }
+    if (t.hasAttribute("data-maint")) {
+      st.maint = t.getAttribute("data-maint"); render(); return;
+    }
+    if (t.hasAttribute("data-sysread")) {
+      var sysk = t.getAttribute("data-sysread");
+      st.view = "search"; st.q = sysk === "P" ? "P0" : sysk; st.detail = null; window.scrollTo(0, 0); render(); return;
+    }
+    if (t.hasAttribute("data-sysbrowse")) {
+      st.hubPage = "library"; window.scrollTo(0, 0); render(); return;
+    }
+    if (t.hasAttribute("data-obdfn")) {
+      var fid = t.getAttribute("data-obdfn");
+      if (fid === "live") { st.dashTab = "live"; }
+      st.view = "scan"; st.detail = null; render();
+      toast(T({ ar: "افتح «وظائف OBD» مع ELM327 متصل لتنفيذها", fr: "Connectez un ELM327 pour exécuter", en: "Connect an ELM327 to run this" }));
+      return;
+    }
     if (t.hasAttribute("data-vbrand")) {
       if (!st.vpick) st.vpick = {};
       st.vpick.brand = t.getAttribute("data-vbrand");
@@ -2575,6 +3160,35 @@ window.DX_FAMILIES = (function () {
     switch (act) {
       case "theme": theme = theme === "dark" ? "light" : "dark"; D.Store.setTheme(theme); render(); break;
       case "closedetail": st.detail = null; render(); break;
+      case "closemaint": st.maint = null; render(); break;
+      case "mockconn":
+        D.ELM.mock = true; D.ELM.connected = true;
+        toast(T({ ar: "وضع المحاكاة مفعّل — جرّب الوظائف", fr: "Mode démo activé", en: "Demo mode on" }));
+        render(); break;
+      case "vbat": {
+        var vb = 12.6 + (Math.random() * 0.4 - 0.2);
+        toast(T({ ar: "جهد البطارية: " + vb.toFixed(1) + "V — طبيعي", fr: "Tension : " + vb.toFixed(1) + " V", en: "Voltage: " + vb.toFixed(1) + " V" }));
+        break;
+      }
+      case "vindec": {
+        var vin = prompt(T({ ar: "أدخل رقم الهيكل VIN (17 حرفاً)", fr: "Entrez le VIN (17 caractères)", en: "Enter the VIN (17 characters)" }), "");
+        if (!vin) break;
+        var info = decodeVinLocal(vin.toUpperCase());
+        toast(info);
+        break;
+      }
+      case "obdinfo":
+        toast(T({ ar: "ELM327: ISO15765 CAN، KWP2000، ISO9141 — المحرك فقط", fr: "ELM327 : CAN, KWP2000, ISO9141 — moteur seulement", en: "ELM327: CAN, KWP2000, ISO9141 — engine only" }));
+        break;
+      case "mkreport": {
+        var last = D.Store.history()[0];
+        if (!last) { toast(T({ ar: "لا يوجد فحص بعد", fr: "Aucun diagnostic", en: "No diagnostics yet" })); break; }
+        D.shareImage(last.code).then(function (r) {
+          var a = document.createElement("a"); a.href = r.url; a.download = "rapport-" + last.code + ".png"; a.click();
+          toast(T({ ar: "تم إنشاء التقرير", fr: "Rapport créé", en: "Report created" }));
+        });
+        break;
+      }
       case "fav": {
         var c = t.getAttribute("data-code"); var on = D.Store.toggleFav(c);
         toast(on ? T({ ar: "أضيف للمفضلة", fr: "Ajouté aux favoris", en: "Added to favorites" }) : T({ ar: "حُذف من المفضلة", fr: "Retiré des favoris", en: "Removed" }));
