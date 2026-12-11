@@ -2394,45 +2394,52 @@ window.DX_FAMILIES = (function () {
   /* ---------------- settings ---------------- */
   function viewSettings() {
     var veh = D.Store.vehicle() || {};
-    var brands = window.DX_BRANDS;
-    var models = Object.keys(window.DX_VEHICLES);
-    var curBrand = veh.brand || (veh.k ? window.DX_BRAND_OF[veh.k] : "") || "";
+    if (!st.vpick) st.vpick = { brand: veh.brand || "", model: veh.k || "", other: veh.model || "", year: veh.year || "" };
+    var vp = st.vpick;
+    if (!vp.brand && veh.brand) vp.brand = veh.brand;
 
     var h = '<div class="sec-title"><h2>' + esc(T(S.vehicle)) + '</h2></div><div class="listcard" style="padding:16px">';
 
-    // brand
-    h += '<div class="field"><label>' + esc(T(S.brand)) + '</label><select id="vehBrand">' +
-      '<option value="">— ' + esc(T(S.chooseOne)) + ' —</option>' +
-      Object.keys(brands).map(function (b) {
-        return '<option value="' + b + '"' + (curBrand === b ? " selected" : "") + '>' + esc(T(brands[b])) + '</option>';
-      }).join("") + '</select></div>';
+    /* --- 1) brand: tappable chips --- */
+    h += '<div class="field"><label>1 · ' + esc(T(S.brand)) + '</label><div class="chips">' +
+      Object.keys(window.DX_BRANDS).map(function (b) {
+        return '<button class="chip' + (vp.brand === b ? " on" : "") + '" data-vbrand="' + b + '">' +
+          esc(T(window.DX_BRANDS[b])) + '</button>';
+      }).join("") + '</div></div>';
 
-    // model (only known models of that brand, plus "other")
-    var mine = models.filter(function (k) { return window.DX_BRAND_OF[k] === curBrand; });
-    h += '<div class="field"><label>' + esc(T(S.model)) + '</label><select id="vehModel"' + (curBrand ? "" : " disabled") + '>';
-    if (curBrand && mine.length) {
-      h += '<option value="">— ' + esc(T(S.chooseOne)) + ' —</option>' + mine.map(function (k) {
-        var v = window.DX_VEHICLES[k];
-        return '<option value="' + k + '"' + (veh.k === k ? " selected" : "") + '>' + esc(T(v)) + ' · ' + esc(v.years) + '</option>';
-      }).join("");
-      h += '<option value="__other" ' + (veh.k === "__other" ? "selected" : "") + '>' + esc(T(S.otherModel)) + '</option>';
-    } else if (curBrand) {
-      h += '<option value="__other" selected>' + esc(T(S.otherModel)) + '</option>';
+    /* --- 2) model: chips of that brand --- */
+    if (vp.brand) {
+      var models = Object.keys(window.DX_VEHICLES).filter(function (k) { return window.DX_BRAND_OF[k] === vp.brand; });
+      if (!models.length && !vp.model) vp.model = "__other";
+      h += '<div class="field"><label>2 · ' + esc(T(S.model)) + '</label><div class="chips">' +
+        models.map(function (k) {
+          var v = window.DX_VEHICLES[k];
+          return '<button class="chip' + (vp.model === k ? " on" : "") + '" data-vmodel="' + k + '">' +
+            esc(T(v)) + ' <span class="muted" style="font-size:10px">' + esc(v.years) + '</span></button>';
+        }).join("") +
+        '<button class="chip' + (vp.model === "__other" ? " on" : "") + '" data-vmodel="__other">' +
+        esc(T(S.otherModel)) + '</button>' +
+        '</div>';
+      if (vp.model === "__other" || (!models.length && !vp.model)) {
+        h += '<input id="vehModelTxt" type="text" value="' + esc(vp.other || "") + '" placeholder="' +
+          esc(T({ ar: "اكتب الموديل: Clio 4 / Rio / 301 …", fr: "Saisir : Clio 4 / Rio / 301 …", en: "Type: Clio 4 / Rio / 301 …" })) + '" ' +
+          'style="width:100%;margin-top:10px;padding:13px 14px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line);outline:0">';
+      }
+      h += '</div>';
     } else {
-      h += '<option value="">—</option>';
+      h += '<div class="field"><label>2 · ' + esc(T(S.model)) + '</label><div class="muted" style="font-size:12px">' +
+        esc(T({ ar: "اختر الماركة أولاً أعلاه", fr: "Choisissez d'abord la marque ci-dessus", en: "Pick a make above first" })) + '</div></div>';
     }
-    h += '</select></div>';
 
-    // free model text (visible when "other" or no known model)
-    var showTxt = curBrand && (!mine.length || veh.k === "__other");
-    h += '<div class="field" id="modelTxtWrap" style="' + (showTxt ? "" : "display:none") + '"><label>' + esc(T(S.modelTxt)) + '</label>' +
-      '<input id="vehModelTxt" type="text" value="' + esc(veh.model || "") + '" placeholder="Clio 4 / 301 / Symbol …"></div>';
+    /* --- 3) year: chips for recent years --- */
+    h += '<div class="field"><label>3 · ' + esc(T(S.year)) + ' <span class="muted" style="font-weight:600">(' +
+      esc(T({ ar: "اختياري", fr: "facultatif", en: "optional" })) + ')</span></label><div class="chips">' +
+      [2024, 2022, 2020, 2018, 2016, 2014, 2012, 2010, 2008, 2005].map(function (y) {
+        return '<button class="chip' + (String(vp.year) === String(y) ? " on" : "") + '" data-vyear="' + y + '">' + y + '</button>';
+      }).join("") + '</div></div>';
 
-    h += '<div class="field"><label>' + esc(T(S.year)) + '</label><select id="yearSel">' +
-      (function () { var o = '<option value="">—</option>'; for (var y = 2025; y >= 1995; y--) o += '<option' + (String(veh.year) === String(y) ? " selected" : "") + '>' + y + '</option>'; return o; })() +
-      '</select></div>';
-    h += '<button id="saveVehBtn" data-act="saveveh" style="width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:15px;border-radius:14px;background:var(--red);color:#fff;font-size:14px;font-weight:800">' +
-      ic("check", 18) + esc(T({ ar: "حفظ سيارتي", fr: "Enregistrer mon véhicule", en: "Save my vehicle" })) + '</button>';
+    h += '<button id="saveVehBtn" data-act="saveveh" style="width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:16px;border-radius:14px;background:var(--red);color:#fff;font-size:15px;font-weight:800;margin-top:6px">' +
+      ic("check", 19) + esc(T({ ar: "حفظ سيارتي", fr: "Enregistrer mon véhicule", en: "Save my vehicle" })) + '</button>';
     h += '<div id="vehMsg" class="muted" style="font-size:11.5px;margin-top:9px;text-align:center;line-height:1.6">' +
       esc(T({ ar: "يُحفظ في هاتفك — بدون حساب أو إنترنت", fr: "Enregistré sur votre téléphone — sans compte ni internet", en: "Saved on your phone — no account, no internet" })) + '</div>';
     h += '</div>';
@@ -2533,7 +2540,7 @@ window.DX_FAMILIES = (function () {
 
   /* ---------------- events ---------------- */
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-act],[data-nav],[data-code],[data-sym],[data-scan],[data-light],[data-tree],[data-lang],[data-theme]");
+    var t = e.target.closest("[data-act],[data-nav],[data-code],[data-sym],[data-scan],[data-light],[data-tree],[data-lang],[data-theme],[data-vbrand],[data-vmodel],[data-vyear]");
     if (!t) return;
     var act = t.getAttribute("data-act");
 
@@ -2541,6 +2548,23 @@ window.DX_FAMILIES = (function () {
       st.view = t.getAttribute("data-nav"); st.detail = null; st.scanResult = null; st.treeOpen = false; st.treeStep = 0; window.scrollTo(0, 0); render(); return;
     }
     if (t.hasAttribute("data-code") && !act) { openDetail(t.getAttribute("data-code")); return; }
+    if (t.hasAttribute("data-vbrand")) {
+      if (!st.vpick) st.vpick = {};
+      st.vpick.brand = t.getAttribute("data-vbrand");
+      st.vpick.model = ""; st.vpick.other = "";
+      render(); return;
+    }
+    if (t.hasAttribute("data-vmodel")) {
+      if (!st.vpick) st.vpick = {};
+      st.vpick.model = t.getAttribute("data-vmodel");
+      render(); return;
+    }
+    if (t.hasAttribute("data-vyear")) {
+      if (!st.vpick) st.vpick = {};
+      var yv = t.getAttribute("data-vyear");
+      st.vpick.year = String(st.vpick.year) === yv ? "" : yv;
+      render(); return;
+    }
     if (t.hasAttribute("data-scan")) { pickImage(t.getAttribute("data-scan")); return; }
     if (t.hasAttribute("data-sym")) { st.symptom = t.getAttribute("data-sym"); st.treeStep = 0; st.sysAnswers = []; st.detail = null; render(); showSymptom(st.symptom); return; }
     if (t.hasAttribute("data-light")) { st.lightDetail = t.getAttribute("data-light"); st.treeOpen = false; st.treeStep = 0; render(); return; }
@@ -2580,34 +2604,23 @@ window.DX_FAMILIES = (function () {
       case "rescans": st.scanResult = null; st.preview = null; render(); break;
       case "pickvehicle": st.view = "settings"; render(); break;
       case "saveveh": {
-        var bs = document.getElementById("vehBrand"), ms = document.getElementById("vehModel");
-        var yrEl = document.getElementById("yearSel"), mt = document.getElementById("vehModelTxt");
+        var vp = st.vpick || {};
+        var txt = document.getElementById("vehModelTxt");
         var msg = document.getElementById("vehMsg");
-        function say(txt, color) {
-          if (!msg) return;
-          msg.textContent = txt;
-          msg.style.color = color || "var(--red)";
-          msg.style.fontWeight = "700";
-        }
-        var brand = bs ? bs.value : "", model = ms ? ms.value : "";
-        if (!brand) { say(T({ ar: "اختر الماركة أولاً من القائمة أعلاه", fr: "Choisissez d'abord la marque ci-dessus", en: "Pick a make from the list above" })); break; }
-        if (!model) { say(T({ ar: "اختر الموديل (أو «موديل آخر / غير مدرج»)", fr: "Choisissez le modèle (ou « Autre »)", en: "Choose a model (or “Other”)" })); break; }
-        var obj = { brand: brand, year: yrEl ? yrEl.value : "" };
-        if (model && model !== "__other") {
-          obj.k = model;
-          var mv = window.DX_VEHICLES[model];
-          obj.model = mv ? T(mv) : "";
-        } else {
-          obj.k = "__other";
-          obj.model = (mt && mt.value || "").trim();
-          if (!obj.model) { say(T({ ar: "اكتب اسم الموديل في الخانة", fr: "Saisissez le nom du modèle", en: "Type the model name" })); break; }
-        }
+        function say(m, c) { if (msg) { msg.textContent = m; msg.style.color = c || "var(--red)"; msg.style.fontWeight = "700"; } }
+        if (!vp.brand) { say(T({ ar: "اختر الماركة (الخطوة 1) — اضغط على اسم الماركة", fr: "Choisissez la marque (étape 1)", en: "Pick a make (step 1)" })); return; }
+        if (!vp.model) { say(T({ ar: "اختر الموديل (الخطوة 2) — اضغط على اسم الموديل", fr: "Choisissez le modèle (étape 2)", en: "Pick a model (step 2)" })); return; }
+        if (txt) vp.other = txt.value.trim();
+        if (vp.model === "__other" && !vp.other) { say(T({ ar: "اكتب اسم الموديل في الخانة", fr: "Saisissez le nom du modèle", en: "Type the model name" })); return; }
+        var obj = { brand: vp.brand, year: vp.year || "" };
+        if (vp.model === "__other") { obj.k = "__other"; obj.model = vp.other; }
+        else { obj.k = vp.model; var mv = window.DX_VEHICLES[vp.model]; obj.model = mv ? T(mv) : vp.model; }
         D.Store.setVehicle(obj);
         var label = T(vehicleLabel(obj)) + (obj.year ? " · " + obj.year : "");
-        say(T({ ar: "تم الحفظ ✓ " + label + " — افتح تبويب «بحث» لترى أعطالها الشائعة", fr: "Enregistré ✓ " + label + " — ouvrez « Recherche »", en: "Saved ✓ " + label + " — open Search" }), "#34d27b");
+        say(T({ ar: "تم الحفظ ✓ " + label, fr: "Enregistré ✓ " + label, en: "Saved ✓ " + label }), "#34d27b");
         toast(T({ ar: "تم حفظ سيارتك ✓", fr: "Véhicule enregistré ✓", en: "Vehicle saved ✓" }));
-        st.view = "search"; st.q = "";
-        setTimeout(function () { render(); }, 700);
+        st.vpick = null; st.view = "search"; st.q = "";
+        setTimeout(function () { render(); }, 650);
         break;
       }
       case "install": if (window.__dxPrompt) { window.__dxPrompt.prompt(); } else toast(T({ ar: "من قائمة المتصفح: إضافة للشاشة الرئيسية", fr: "Menu navigateur → Ajouter à l'écran d'accueil", en: "Browser menu → Add to home screen" })); break;
@@ -2669,6 +2682,11 @@ window.DX_FAMILIES = (function () {
 
   /* search input */
   document.addEventListener("input", function (e) {
+    if (e.target.id === "vehModelTxt") {
+      if (!st.vpick) st.vpick = {};
+      st.vpick.other = e.target.value;
+      return;
+    }
     if (e.target.id === "q") {
       st.q = e.target.value;
       clearTimeout(window.__qt);
