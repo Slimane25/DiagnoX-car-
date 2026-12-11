@@ -258,7 +258,7 @@ img.preview{width:100%;border-radius:14px;border:1px solid var(--line);margin:10
   document.getElementById('favicon').href = icon;
 })();
 </script>
-<script>window.DX_NO_OCR=true;window.DX_NO_PATCH=true;window.DX_NO_PNG_ICONS=true;</script>
+<script>window.DX_NO_OCR=true;window.DX_NO_PNG_ICONS=true;</script>
 <script>
 /* ===== 02-data.js ===== */
 /* =========================================================================
@@ -1853,23 +1853,35 @@ window.DX_FAMILIES = (function () {
   }
 
   function checkUpdate(force) {
-    if (window.DX_NO_PATCH) return Promise.resolve(null);
+    if (window.DX_NO_PATCH) return Promise.resolve({ error: "disabled" });
     var last = read(K_CHECK, 0);
-    if (!force && Date.now() - last < 12 * 3600 * 1000) return Promise.resolve(null);
-    if (typeof fetch !== "function" || navigator.onLine === false) return Promise.resolve(null);
-    return fetch("data/db-patch.json?ts=" + Date.now(), { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("no-file"); return r.json(); })
-      .then(function (j) {
-        write(K_CHECK, Date.now());
-        if (!j || !j.version) return null;
-        var cur = (window.DX_VERSION && window.DX_VERSION.db) || "0";
-        if (j.version <= cur) return { updated: false, version: cur };
-        write(K_PATCH, j);
-        loadPatch();
-        window.DX_VERSION = { db: j.version, built: j.built || (window.DX_VERSION || {}).built };
-        return { updated: true, version: j.version, added: (j.codes || []).length };
-      })
-      .catch(function () { return null; });
+    if (!force && Date.now() - last < 12 * 3600 * 1000) return Promise.resolve({ error: "checked-recently" });
+    if (typeof fetch !== "function") return Promise.resolve({ error: "disabled" });
+    if (navigator.onLine === false) return Promise.resolve({ error: "offline" });
+
+    var cur = (window.DX_VERSION && window.DX_VERSION.db) || "0";
+    function tryUrls(list) {
+      if (!list.length) return Promise.resolve({ error: "no-file" });
+      var url = list[0];
+      return fetch(url, { cache: "no-store" })
+        .then(function (r) {
+          if (!r.ok) throw new Error("http " + r.status);
+          return r.json();
+        })
+        .then(function (j) {
+          write(K_CHECK, Date.now());
+          if (!j || !j.version) return { error: "no-file" };
+          if (j.version <= cur && !force) return { updated: false, version: cur };
+          if (j.version <= cur) return { updated: false, version: cur, current: true };
+          write(K_PATCH, j);
+          loadPatch();
+          window.DX_VERSION = { db: j.version, built: j.built || (window.DX_VERSION || {}).built };
+          return { updated: true, version: j.version, added: (j.codes || []).length };
+        })
+        .catch(function () { return tryUrls(list.slice(1)); });
+    }
+    // works both for the flat package and the folder layout
+    return tryUrls(["db-patch.json?ts=" + Date.now(), "data/db-patch.json?ts=" + Date.now()]);
   }
 
   window.DX = {
@@ -2416,9 +2428,13 @@ window.DX_FAMILIES = (function () {
     h += '<div class="field" id="modelTxtWrap" style="' + (showTxt ? "" : "display:none") + '"><label>' + esc(T(S.modelTxt)) + '</label>' +
       '<input id="vehModelTxt" type="text" value="' + esc(veh.model || "") + '" placeholder="Clio 4 / 301 / Symbol …"></div>';
 
-    h += '<div class="row" style="gap:10px"><div class="field grow"><label>' + esc(T(S.year)) + '</label><select id="yearSel">' +
+    h += '<div class="field"><label>' + esc(T(S.year)) + '</label><select id="yearSel">' +
       (function () { var o = '<option value="">—</option>'; for (var y = 2025; y >= 1995; y--) o += '<option' + (String(veh.year) === String(y) ? " selected" : "") + '>' + y + '</option>'; return o; })() +
-      '</select></div><div class="field grow" style="display:flex;align-items:flex-end"><button class="chip on" data-act="saveveh" style="width:100%;justify-content:center;padding:13px">' + ic("check", 16) + esc(T(S.save)) + '</button></div></div>';
+      '</select></div>';
+    h += '<button id="saveVehBtn" data-act="saveveh" style="width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:15px;border-radius:14px;background:var(--red);color:#fff;font-size:14px;font-weight:800">' +
+      ic("check", 18) + esc(T({ ar: "حفظ سيارتي", fr: "Enregistrer mon véhicule", en: "Save my vehicle" })) + '</button>';
+    h += '<div id="vehMsg" class="muted" style="font-size:11.5px;margin-top:9px;text-align:center;line-height:1.6">' +
+      esc(T({ ar: "يُحفظ في هاتفك — بدون حساب أو إنترنت", fr: "Enregistré sur votre téléphone — sans compte ni internet", en: "Saved on your phone — no account, no internet" })) + '</div>';
     h += '</div>';
 
     h += '<div class="sec-title"><h2>' + esc(T({ ar: "التحليل الذكي عبر الإنترنت", fr: "Analyse IA en ligne", en: "Online AI analysis" })) + '</h2></div>';
@@ -2565,10 +2581,18 @@ window.DX_FAMILIES = (function () {
       case "pickvehicle": st.view = "settings"; render(); break;
       case "saveveh": {
         var bs = document.getElementById("vehBrand"), ms = document.getElementById("vehModel");
-        var yr = document.getElementById("yearSel"), mt = document.getElementById("vehModelTxt");
+        var yrEl = document.getElementById("yearSel"), mt = document.getElementById("vehModelTxt");
+        var msg = document.getElementById("vehMsg");
+        function say(txt, color) {
+          if (!msg) return;
+          msg.textContent = txt;
+          msg.style.color = color || "var(--red)";
+          msg.style.fontWeight = "700";
+        }
         var brand = bs ? bs.value : "", model = ms ? ms.value : "";
-        if (!brand) { toast(T({ ar: "اختر الماركة", fr: "Choisissez la marque", en: "Choose a make" })); break; }
-        var obj = { brand: brand, year: yr ? yr.value : "" };
+        if (!brand) { say(T({ ar: "اختر الماركة أولاً من القائمة أعلاه", fr: "Choisissez d'abord la marque ci-dessus", en: "Pick a make from the list above" })); break; }
+        if (!model) { say(T({ ar: "اختر الموديل (أو «موديل آخر / غير مدرج»)", fr: "Choisissez le modèle (ou « Autre »)", en: "Choose a model (or “Other”)" })); break; }
+        var obj = { brand: brand, year: yrEl ? yrEl.value : "" };
         if (model && model !== "__other") {
           obj.k = model;
           var mv = window.DX_VEHICLES[model];
@@ -2576,19 +2600,36 @@ window.DX_FAMILIES = (function () {
         } else {
           obj.k = "__other";
           obj.model = (mt && mt.value || "").trim();
-          if (!obj.model) { toast(T({ ar: "اكتب الموديل", fr: "Saisissez le modèle", en: "Type the model" })); break; }
+          if (!obj.model) { say(T({ ar: "اكتب اسم الموديل في الخانة", fr: "Saisissez le nom du modèle", en: "Type the model name" })); break; }
         }
         D.Store.setVehicle(obj);
-        toast(T({ ar: "تم الحفظ", fr: "Enregistré", en: "Saved" })); st.view = "search"; render(); break;
+        var label = T(vehicleLabel(obj)) + (obj.year ? " · " + obj.year : "");
+        say(T({ ar: "تم الحفظ ✓ " + label + " — افتح تبويب «بحث» لترى أعطالها الشائعة", fr: "Enregistré ✓ " + label + " — ouvrez « Recherche »", en: "Saved ✓ " + label + " — open Search" }), "#34d27b");
+        toast(T({ ar: "تم حفظ سيارتك ✓", fr: "Véhicule enregistré ✓", en: "Vehicle saved ✓" }));
+        st.view = "search"; st.q = "";
+        setTimeout(function () { render(); }, 700);
+        break;
       }
       case "install": if (window.__dxPrompt) { window.__dxPrompt.prompt(); } else toast(T({ ar: "من قائمة المتصفح: إضافة للشاشة الرئيسية", fr: "Menu navigateur → Ajouter à l'écran d'accueil", en: "Browser menu → Add to home screen" })); break;
       case "clearhis": D.Store.clearHistory(); toast(T({ ar: "تم مسح السجل", fr: "Historique vidé", en: "History cleared" })); render(); break;
       case "checkup": {
         toast(T({ ar: "جاري التحقق…", fr: "Vérification…", en: "Checking…" }));
         D.checkUpdate(true).then(function (u) {
-          if (!u) toast(T({ ar: "لا يوجد إنترنت أو لا يوجد تحديث", fr: "Hors ligne ou aucun fichier de mise à jour", en: "Offline or no update file" }));
-          else if (u.updated) { toast(T({ ar: "تم التحديث إلى " + u.version, fr: "Mis à jour vers " + u.version, en: "Updated to " + u.version })); render(); }
-          else toast(T({ ar: "القاعدة محدّثة (" + u.version + ")", fr: "Base à jour (" + u.version + ")", en: "Up to date (" + u.version + ")" }));
+          u = u || { error: "no-file" };
+          if (u.updated) {
+            toast(T({ ar: "تم التحديث إلى " + u.version, fr: "Mis à jour vers " + u.version, en: "Updated to " + u.version }));
+            render();
+          } else if (u.error === "offline") {
+            toast(T({ ar: "لا يوجد إنترنت. كل الأكواد تعمل عادياً بدون تحديث.", fr: "Hors ligne. Tous les codes fonctionnent sans mise à jour.", en: "Offline. All codes still work without an update." }));
+          } else if (u.error === "no-file") {
+            toast(T({ ar: "لا يوجد ملف تحديث منشور — القاعدة الحالية كاملة (12,540 كوداً)", fr: "Aucun fichier de mise à jour publié — la base actuelle est complète", en: "No update file published — the current database is complete" }));
+          } else if (u.error === "disabled") {
+            toast(T({ ar: "التحديث التلقائي غير مفعّل في نسخة الملفين", fr: "Mise à jour non activée dans cette version 2 fichiers", en: "Auto-update is not enabled in this 2-file build" }));
+          } else if (u.updated === false) {
+            toast(T({ ar: "القاعدة محدّثة (" + u.version + ")", fr: "Base à jour (" + u.version + ")", en: "Up to date (" + u.version + ")" }));
+          } else {
+            toast(T({ ar: "تعذّر التحقق — جرّب لاحقاً", fr: "Vérification impossible — réessayez", en: "Could not check — try later" }));
+          }
         });
         break;
       }

@@ -1,0 +1,92 @@
+{
+  "version": "2026.12.3",
+  "built": "2026-12-11",
+  "note": "Exemple de mise à jour publiée par le serveur. Corrige des prix et ajoute un code.",
+  "codes": [
+    {
+      "code": "P0300",
+      "sev": 3,
+      "cost": [
+        9000,
+        23000
+      ],
+      "diy": true,
+      "name": {
+        "ar": "اختفاء إشعال عشوائي بعدة أسطوانات",
+        "fr": "Ratés d'allumage multiples",
+        "en": "Random/Multiple Cylinder Misfire"
+      }
+    },
+    {
+      "code": "P0016",
+      "sev": 3,
+      "diy": false,
+      "cost": [
+        12000,
+        45000
+      ],
+      "img": "engine",
+      "name": {
+        "ar": "عدم توافق بين عمود الكامات والكرنك",
+        "fr": "Décalage arbre à cames / vilebrequin",
+        "en": "Cam/Crank Position Correlation"
+      },
+      "meaning": {
+        "ar": "التوقيت بين عمود الكامات والعمود المرفقي غير مطابق — غالباً سلسلة أو حزام التوقيت",
+        "fr": "Le calage entre arbre à cames et vilebrequin est incorrect — chaîne ou courroie",
+        "en": "Cam and crank timing do not match — chain or belt"
+      },
+      "sym": {
+        "ar": [
+          "إقلاع صعب أو عدم إقلاع",
+          "ضعف شديد في القوة",
+          "صوت غير عادي في المحرك"
+        ],
+        "fr": [
+          "Démarrage difficile",
+          "Grosse perte de puissance",
+          "Bruit anormal moteur"
+        ],
+        "en": [
+          "Hard or no start",
+          "Severe power loss",
+          "Abnormal engine noise"
+        ]
+      },
+      "causes": {
+        "ar": [
+          "سلسلة/حزام التوقيت ممدود أو مقطوع",
+          "حساس كامات أو كرنك تالف",
+          "خلل في وحدة VVT"
+        ],
+        "fr": [
+          "Chaîne/courroie détendue ou cassée",
+          "Capteur AAC ou vilebrequin",
+          "Défaut VVT"
+        ],
+        "en": [
+          "Stretched or broken timing chain/belt",
+          "Cam or crank sensor fault",
+          "VVT fault"
+        ]
+      },
+      "fixes": {
+        "ar": [
+          "لا تُسِر بالسيارة قبل فحص التوقيت",
+          "فحص السلسلة والحساسات",
+          "إعادة ضبط التوقيت في ورشة"
+        ],
+        "fr": [
+          "Ne pas rouler avant contrôle",
+          "Contrôler chaîne et capteurs",
+          "Recaler la distribution en atelier"
+        ],
+        "en": [
+          "Do not drive before timing check",
+          "Check chain and sensors",
+          "Re-time in a workshop"
+        ]
+      }
+    }
+  ]
+}
